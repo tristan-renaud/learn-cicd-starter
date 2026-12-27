@@ -7,6 +7,10 @@ jobs:
     name: Deploy
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: "read"
+      id-token: "write"
+
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -18,3 +22,21 @@ jobs:
 
       - name: Build App
         run: ./scripts/buildprod.sh
+
+      - name: Authorize gcloud
+        uses: "google-github-actions/auth@v3"
+        with:
+          project_id: "notely-515001"
+          workload_identity_provider: "projects/917833480207/locations/global/workloadIdentityPools/github/providers/my-repo"
+          service_account: "cloud-run-deployer@notely-515001.iam.gserviceaccount.com"
+
+      - name: Setup gcloud
+        uses: "google-github-actions/setup-gcloud@v3"
+        with:
+          version: ">= 363.0.0"
+
+      - name: use gcloud CLI
+        run: "gcloud info"
+
+      - name: Build and push to Google Artifact Registry
+        run: "gcloud builds submit --tag us-central1-docker.pkg.dev/notely-515001/notely-ar-repo/notely:latest ."
